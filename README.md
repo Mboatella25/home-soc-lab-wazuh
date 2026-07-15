@@ -44,16 +44,12 @@ flowchart LR
 
 ### Decisión de diseño: por qué Windows 10 x86_64 (emulado) y no Windows 11 ARM64 (virtualizado)
 
-El plan inicial era usar Windows 11 ARM64 en modo "Virtualize" (virtualización nativa de Apple Silicon, más rápida). En la práctica, esta combinación falló de forma persistente en UTM:
+El plan inicial era usar Windows 11 ARM64 en modo "Virtualize" (virtualización nativa de Apple Silicon, más rápida). En la práctica, esta combinación falló de forma persistente en UTM.
 
-1. **Bus IDE no soportado en hardware ARM64**: al montar el ISO de drivers VirtIO con interfaz IDE, QEMU fallaba al arrancar (`Bus 'ide.0' not found`) — el hardware virtual ARM64 de UTM no expone un bus IDE (es hardware heredado de PC x86). Solución aplicada: cambiar la interfaz a USB.
-2. **Pantalla en negro / error de SPICE**: una vez resuelto el bus, la VM arrancaba pero la pantalla se quedaba en negro con un error interno de conexión a SPICE. Se probaron tres tarjetas de vídeo distintas (`virtio-ramfb-gl`, `virtio-gpu-pci`, `virtio-ramfb`) sin éxito — problema conocido y recurrente en combinaciones UTM + Windows ARM64.
 
-**Decisión**: en vez de seguir depurando un problema de drivers gráficos con retorno incierto, se pivotó a **Windows 10 x86_64 en modo "Emulate"**. Es más lento de CPU (emulación en vez de virtualización nativa), pero el hardware que emula QEMU para PC estándar (Intel ICH9-based PC, disco IDE/SATA, tarjeta de vídeo VGA) es mucho más maduro y no presentó ninguno de estos problemas. Para el propósito del lab (generar eventos de endpoint, no rendimiento) esta pérdida de velocidad es irrelevante.
+Enn vez de seguir depurando un problema de drivers gráficos, se pivotó a **Windows 10 x86_64 en modo "Emulate"**. Es más lento de CPU (emulación en vez de virtualización nativa), pero el hardware que emula QEMU para PC estándar (Intel ICH9-based PC, disco IDE/SATA, tarjeta de vídeo VGA) es mucho más maduro y no presentó ninguno de estos problemas. Para el propósito del lab (generar eventos de endpoint, no rendimiento) esta pérdida de velocidad es irrelevante.
 
-Esta decisión — y el proceso de aislar la causa raíz probando cada capa (bus de disco → interfaz → tarjeta de vídeo → arquitectura) — es en sí misma parte del valor del ejercicio: es el mismo tipo de troubleshooting sistemático que se aplica al depurar por qué un sensor no reporta en un entorno real.
-
-Detalle adicional resuelto durante la instalación: el firmware UEFI no encontraba automáticamente el medio de arranque y caía a la **UEFI Shell**; se resolvió interrumpiendo el arranque con la tecla `Esc` para acceder al **Boot Manager** y seleccionar manualmente la unidad de CD-ROM con el instalador.
+Durante la instalación: el firmware UEFI no encontraba automáticamente el medio de arranque y caía a la **UEFI Shell**; se resolvió interrumpiendo el arranque con la tecla `Esc` para acceder al **Boot Manager** y seleccionar manualmente la unidad de CD-ROM con el instalador.
 
 ### Configuración final de la VM
 
