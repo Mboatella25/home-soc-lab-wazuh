@@ -2,18 +2,15 @@
 
 ## Objetivo del proyecto
 
-Montar, de cero y documentado paso a paso, un mini-SOC (Security Operations Center) casero que permita simular técnicas de ataque reales (mapeadas a MITRE ATT&CK) y verificar si un SIEM open-source es capaz de detectarlas — el mismo ciclo de trabajo que sigue un analista de detección y respuesta.
+Montar, de cero y documentado paso a paso, un mini-SOC (Security Operations Center) que permita simular técnicas de ataque reales (mapeadas a MITRE ATT&CK) y verificar si un SIEM open-source es capaz de detectarlas, siguiendo el ciclo de trabajo de un analista de detección y respuesta.
 
-El proyecto se divide en fases. Este documento cubre las dos primeras:
-
-- **Fase 0 — Entorno**: levantar la infraestructura del lab (máquina víctima instrumentada + SIEM).
+- **Fase 0 - Entorno**: levantar la infraestructura del lab (máquina víctima instrumentada + SIEM).
 - **Fase 1 — Ingesta de logs**: conectar la máquina víctima al SIEM y verificar que los eventos de seguridad llegan correctamente.
+- **Fase 2 - Simulación de ataques con Atomic Red Team**
+- **Fase 3 - Detección y escritura de reglas**
+- **Fase 4 - Triage de un caso de phishing**
 
-Fases siguientes (Fase 2: simulación de ataques con Atomic Red Team, Fase 3: detección y escritura de reglas, Fase 4: triage de un caso de phishing) se documentarán a medida que se completen.
-
-## Por qué este proyecto
-
-La mayoría de proyectos de portfolio en ciberseguridad se centran en el lado ofensivo (explotar una máquina vulnerable). Este proyecto cubre el lado defensivo — diseño de un pipeline de detección real con un SIEM/XDR, generación de eventos con un sensor de nivel de sistema (Sysmon) y verificación de la cadena de ingesta — que es el trabajo diario de un equipo de CERT/SOC: análisis de alertas, correlación con MITRE ATT&CK, y gestión del ciclo de vida de una alerta de seguridad.
+Este proyecto cubre el lado defensivo, diseño de un pipeline de detección real con un SIEM/XDR, generación de eventos con un sensor de nivel de sistema (Sysmon) y verificación de la cadena de ingesta. Haciendo un análisis de alertas, la correlación con MITRE ATT&CK, y gestión del ciclo de vida de una alerta de seguridad.
 
 ## Arquitectura
 
@@ -35,17 +32,16 @@ flowchart LR
 | Componente | Elección | Motivo |
 |---|---|---|
 | Hipervisor | UTM (QEMU) | Gratuito, nativo en Apple Silicon, permite tanto virtualización nativa como emulación x86 |
-| Máquina víctima | Windows 10 x86_64 | Generador de eventos de endpoint; ver sección de obstáculos sobre por qué no se usó ARM64 |
-| Sensor de endpoint | Sysmon + config de SwiftOnSecurity | Estándar de facto en la industria para telemetría de procesos, red y ficheros; la config de SwiftOnSecurity es el ruleset de referencia más usado en labs SOC reales |
-| SIEM/XDR | Wazuh (single-node, Docker) | Open-source, gratuito, con soporte nativo de reglas MITRE ATT&CK — mismo tipo de herramienta que Microsoft Sentinel/Splunk, que son las que se piden en ofertas de prácticas de CERT/SOC (ej. Mapfre) |
+| Máquina víctima | Windows 10 x86_64 | Generador de eventos de endpoint|
+| Sensor de endpoint | Sysmon + config de SwiftOnSecurity | Estándar para telemetría de procesos, red y ficheros; la config de SwiftOnSecurity es el ruleset de referencia más usado en labs SOC reales |
+| SIEM/XDR | Wazuh (single-node, Docker) | Open-source, gratuito, con soporte nativo de reglas MITRE ATT&CK — mismo tipo de herramienta que Microsoft Sentinel/Splunk |
 | Despliegue del SIEM | Docker Desktop en el Mac host | Evita levantar una tercera VM solo para el manager; arranque reproducible con `docker-compose` |
 
 ## Fase 0 — Entorno
 
-### Decisión de diseño: por qué Windows 10 x86_64 (emulado) y no Windows 11 ARM64 (virtualizado)
+### Windows 11 ARM64 (virtualizado)
 
 El plan inicial era usar Windows 11 ARM64 en modo "Virtualize" (virtualización nativa de Apple Silicon, más rápida). En la práctica, esta combinación falló de forma persistente en UTM.
-
 
 Enn vez de seguir depurando un problema de drivers gráficos, se pivotó a **Windows 10 x86_64 en modo "Emulate"**. Es más lento de CPU (emulación en vez de virtualización nativa), pero el hardware que emula QEMU para PC estándar (Intel ICH9-based PC, disco IDE/SATA, tarjeta de vídeo VGA) es mucho más maduro y no presentó ninguno de estos problemas. Para el propósito del lab (generar eventos de endpoint, no rendimiento) esta pérdida de velocidad es irrelevante.
 
